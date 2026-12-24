@@ -13,7 +13,7 @@ Each widget shows one goblin peeking over a big bubble with its number, in the l
 | Habit | Habits done today | Three habits | The same number |
 | Mood | Check-ins this week | None | Only the goblin |
 | Gumption | Streak | Yes, no, partly | Only the goblin |
-| Freedom | Moments waiting | Noted, under way, settled | Only the goblin |
+| Freedom | Moments waiting | Noted, under way, checked off | Only the goblin |
 | Shoppin' | Things on the list | Thinking, waiting, ready | The same number |
 | Wavelength | Phase | Three words | The same phase |
 

@@ -14,10 +14,18 @@ public struct DashboardClient: Sendable {
     self.transport = transport
   }
 
-  public func dashboard(for goblin: Goblin, accessToken: String) async throws(GoblinError) -> Dashboard {
+  /// - Parameter timeZone: decides which day is today for the goblins that ask for it.
+  public func dashboard(
+    for goblin: Goblin,
+    accessToken: String,
+    timeZone: TimeZone = .current
+  ) async throws(GoblinError) -> Dashboard {
     let answer: HTTPAnswer
     do {
-      answer = try await transport.send(Self.request(for: goblin, at: workshop.server(goblin), token: accessToken))
+      let server = workshop.server(goblin)
+      answer = try await transport.send(
+        Self.request(for: goblin, at: server, token: accessToken, timeZone: timeZone)
+      )
     } catch {
       throw .tryLater
     }
@@ -29,7 +37,7 @@ public struct DashboardClient: Sendable {
     }
   }
 
-  static func request(for goblin: Goblin, at url: URL, token: String) -> URLRequest {
+  static func request(for goblin: Goblin, at url: URL, token: String, timeZone: TimeZone) -> URLRequest {
     var request = URLRequest(url: url, timeoutInterval: 20)
     request.httpMethod = "POST"
     request.cachePolicy = .reloadIgnoringLocalCacheData
@@ -37,7 +45,9 @@ public struct DashboardClient: Sendable {
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("application/json, text/event-stream", forHTTPHeaderField: "Accept")
     request.setValue("2025-06-18", forHTTPHeaderField: "MCP-Protocol-Version")
-    let call = ToolCall(params: ToolParameters(name: goblin.dashboardTool, arguments: [:]))
+    // The others keep the account's own time zone and refuse an argument they don't know.
+    let arguments = goblin.takesTimeZone ? ["timezone": timeZone.identifier] : [:]
+    let call = ToolCall(params: ToolParameters(name: goblin.dashboardTool, arguments: arguments))
     request.httpBody = try? JSONEncoder().encode(call)
     return request
   }
@@ -69,6 +79,11 @@ public struct DashboardClient: Sendable {
     }
     return Data((messages.last { $0.contains("\"result\"") || $0.contains("\"error\"") } ?? "").utf8)
   }
+}
+
+extension Goblin {
+  /// Whose tool has a `timezone` argument. Without one it may count by UTC, where it is tomorrow already.
+  var takesTimeZone: Bool { self == .habit || self == .gumption }
 }
 
 // MARK: - The Model Context Protocol, as far as one tool call needs it

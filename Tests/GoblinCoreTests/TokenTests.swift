@@ -118,6 +118,9 @@ struct TokenTests {
     #expect(inner == true)
     #expect(try await lease.take("a") { 2 } == 2)
     #expect(try await lease.take("a") { try await later.take("a") { 3 } } == 3)
+    // Left behind while the clock was a year ahead.
+    let nextYear = FolderLease(directory: folder) { Date().addingTimeInterval(365 * 24 * 3600) }
+    #expect(try await nextYear.take("a") { try await lease.take("a") { 4 } } == 4)
   }
 
   @Test("Whoever comes back late doesn't give away a turn that is someone else's by now")

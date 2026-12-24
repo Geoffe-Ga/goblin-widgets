@@ -83,7 +83,12 @@ public struct WidgetFace: Equatable, Sendable {
     guard showsNumbers else {
       return WidgetFace(goblin: goblin, line: goblin.greeting)
     }
-    guard let reading = source.reading, reading.dashboard.goblin == goblin else {
+    // An answer from the future was saved while the clock was wrong, so its age means nothing.
+    guard
+      let reading = source.reading,
+      reading.dashboard.goblin == goblin,
+      reading.fetchedAt.timeIntervalSince(now) < 5 * 60
+    else {
       return WidgetFace(goblin: goblin, line: "Back in a bit")
     }
     guard now < reading.end(for: goblin, calendar: calendar) else {

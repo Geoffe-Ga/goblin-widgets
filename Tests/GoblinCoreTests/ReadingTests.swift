@@ -29,6 +29,35 @@ struct ClientTests {
     #expect(params["name"] as? String == "macro_show_dashboard")
   }
 
+  @Test("Only the goblins that take a time zone get one", arguments: Goblin.allCases)
+  func timeZone(goblin: Goblin) throws {
+    let zone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+    let request = DashboardClient.request(for: goblin, at: Fixture.tokenEndpoint, token: "x", timeZone: zone)
+    let body = text(try #require(request.httpBody)).replacing("\\/", with: "/")
+    let expected = goblin == .habit || goblin == .gumption
+    #expect(body.contains(#""arguments":{"timezone":"America/Los_Angeles"}"#) == expected)
+    #expect(body.contains(#""arguments":{}"#) == !expected)
+  }
+
+  @Test("The shared samples of every goblin come through whole, and the private ones only as counts")
+  func contractSamples() throws {
+    let url = try #require(Bundle.module.url(forResource: "samples", withExtension: "json"))
+    let samples = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    #expect(samples.count == Goblin.allCases.count)
+    for goblin in Goblin.allCases {
+      let result =
+        ["jsonrpc": "2.0", "id": 1, "result": ["structuredContent": samples[goblin.rawValue]]] as [String: Any]
+      let dashboard = try DashboardClient.dashboard(in: JSONSerialization.data(withJSONObject: result), for: goblin)
+      #expect(dashboard.main?.label.isEmpty == false, "\(goblin)")
+      // Mood's bubbles name feelings, so none of them come through.
+      #expect(dashboard.bubbles.count == (goblin == .mood ? 0 : 3), "\(goblin)")
+      // The gallery promises what the goblin really sends.
+      let sample = Dashboard.sample(goblin)
+      #expect(sample.main?.label == dashboard.main?.label, "\(goblin)")
+      if goblin.isPrivate { #expect(sample.bubbles == dashboard.bubbles, "\(goblin)") }
+    }
+  }
+
   @Test("The tool names are the ones in the contract")
   func toolNames() {
     #expect(
@@ -121,6 +150,18 @@ struct ReaderTests {
       .look(at: .macro, now: Fixture.noon)
     #expect(look.source.reading?.dashboard.main?.value == "1,420")
     #expect(try store.tokens(for: .macro)?.accessToken == "b")
+  }
+
+  @Test("A brand-new token that is refused as well isn't a reason to sign in again")
+  func refusedTwice() async throws {
+    let folder = Fixture.folder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let store = MemoryTokenStore([.macro: Fixture.tokens("a", endsIn: 9000)])
+    let granted = #"{"access_token":"b","refresh_token":"b-refresh","expires_in":86400,"token_type":"Bearer"}"#
+    let look = await reader([.json("", status: 401), .json(granted), .json("", status: 401)], store, folder)
+      .look(at: .macro, now: Fixture.noon)
+    #expect(look.source == .connected(nil))
+    #expect(look.failure == .notAllowed)
   }
 
   @Test("An account that may no longer read a goblin stops seeing its numbers")

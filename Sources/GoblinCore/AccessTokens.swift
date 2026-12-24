@@ -129,7 +129,8 @@ public struct FolderLease: Lease {
     let turn = Turn(owner: UUID(), until: now().addingTimeInterval(Self.life))
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     let isMine = try locked(name) { file in
-      if let other = holder(file), other.until > now() { return false }
+      // A turn that ends later than any new one could was written while the clock was wrong.
+      if let other = holder(file), other.until > now(), other.until <= turn.until { return false }
       try JSONEncoder().encode(turn).write(to: file)
       return true
     }

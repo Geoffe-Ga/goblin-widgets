@@ -14,7 +14,7 @@ Always invoke tools through `./scripts/*` instead of directly.
 
 | Task | ❌ NEVER | ✅ ALWAYS |
 |------|----------|-----------|
-| Format code | `black .` | `./scripts/format.sh` |
+| Format code | `swift-format` | `./scripts/format.sh` |
 | Run tests | `swift test` | `./scripts/test.sh` |
 | Lint code | `swiftlint` | `./scripts/lint.sh` |
 | All checks | *(run each tool)* | `./scripts/check-all.sh` |
@@ -60,7 +60,7 @@ See [Troubleshooting](troubleshooting.md) for detailed examples.
 
 ## 4. Stay Green - Never Request Review with Failing Checks
 
-Follow the 4-gate workflow rigorously.
+Follow the gates in [Workflow](workflow.md).
 
 **The Rule**:
 - 🚫 **NEVER** create PR while CI is red
@@ -70,7 +70,7 @@ Follow the 4-gate workflow rigorously.
 **The Process**:
 1. Gate 1: Local checks pass (`./scripts/check-all.sh` → exit 0)
 2. Gate 2: CI pipeline green (all jobs ✅)
-3. Gate 3: Mutation score ≥80%
+3. Gate 3: Each new rule has a test that fails when the rule is broken
 4. Gate 4: Code review LGTM
 
 See [Workflow](workflow.md) for complete documentation.
@@ -82,14 +82,12 @@ See [Workflow](workflow.md) for complete documentation.
 Quality thresholds are immutable. Meet them, don't lower them.
 
 **Standards**:
-- Test Coverage: ≥90%
-- Docstring Coverage: ≥95%
-- Mutation Score: ≥80%
+- Test Coverage of GoblinCore: ≥90%
 - Cyclomatic Complexity: ≤10 per function
-- Pylint Score: ≥9.0
+- SwiftLint and swift-format: no warnings
 
 **When code doesn't meet standards**:
-- ❌ Change `fail_under = 70` in pyproject.toml
+- ❌ Lower `THRESHOLD` in `scripts/test.sh`
 - ✅ Write more tests, refactor code, improve quality
 
 See [Quality Standards](quality-standards.md) for enforcement mechanisms.

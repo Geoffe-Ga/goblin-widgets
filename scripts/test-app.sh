@@ -11,9 +11,9 @@ result="out/result.xcresult"
 rm -rf out && mkdir -p "$pictures"
 
 case "${1:-all}" in
-  pictures) only=(-only-testing:GoblinLookTests) ;;
-  app) only=(-only-testing:GoblinWidgetsUITests) ;;
-  all) only=(-only-testing:GoblinLookTests -only-testing:GoblinWidgetsUITests) ;;
+  pictures) only=(-only-testing:GoblinLookTests) least=80 ;;
+  app) only=(-only-testing:GoblinWidgetsUITests) least=8 ;;
+  all) only=(-only-testing:GoblinLookTests -only-testing:GoblinWidgetsUITests) least=88 ;;
   *) echo "Say pictures, app or nothing" >&2; exit 2 ;;
 esac
 
@@ -37,6 +37,7 @@ xcrun simctl bootstatus "$device" >/dev/null
 # From the products alone, so that Xcode doesn't open the project and its package again.
 echo "$(date +%T) Testing"
 products="$(find .build/DerivedData/Build/Products -maxdepth 1 -name "*.xctestrun" | head -n 1)"
+[[ -n "$products" ]] || { echo "The build left no test products" >&2; exit 1; }
 status=0
 TEST_RUNNER_SNAPSHOT_DIR="$pictures" xcodebuild test-without-building -xctestrun "$products" \
   "${only[@]}" -destination "$destination" -resultBundlePath "$result" \
@@ -54,5 +55,11 @@ for test in json.loads((source / "manifest.json").read_text()):
         shutil.copy(source / item["exportedFileName"], pathlib.Path(sys.argv[1]) / f"{name}.png")
 PY
 fi
-find "$pictures" -name "*.png" | wc -l
+count="$(find "$pictures" -name "*.png" | wc -l | tr -d ' ')"
+echo "$count pictures"
+# A run that found no tests passes too, so the pictures have to be there.
+if [[ "$status" -eq 0 && "$count" -lt "$least" ]]; then
+  echo "Expected at least $least pictures" >&2
+  exit 1
+fi
 exit "$status"

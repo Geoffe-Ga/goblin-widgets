@@ -88,7 +88,12 @@ public struct GoblinReader: Sendable {
       guard error == .needsSignIn else { throw error }
     }
     let another = try await tokens.current(for: goblin, now: now, insteadOf: token)
-    return try await client.dashboard(for: goblin, accessToken: another)
+    do throws(GoblinError) {
+      return try await client.dashboard(for: goblin, accessToken: another)
+    } catch {
+      // A brand-new token is refused as well, so signing in again wouldn't help.
+      throw error == .needsSignIn ? .notAllowed : error
+    }
   }
 
   /// The moments at which a widget changes without a new answer: now, and when its numbers are

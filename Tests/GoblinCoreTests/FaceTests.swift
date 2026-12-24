@@ -52,6 +52,12 @@ struct FaceTests {
     #expect(face.line == (goblin.isAboutToday ? "A fresh day" : "Back in a bit"))
   }
 
+  @Test("An answer from the future, saved while the clock was wrong, isn't shown")
+  func future() {
+    let face = face(.shoppin, reading: sample(.shoppin), now: Fixture.noon.addingTimeInterval(-3600))
+    #expect(face == WidgetFace(goblin: .shoppin, line: "Back in a bit"))
+  }
+
   @Test("While iOS hides private things, VoiceOver doesn't say them either", arguments: Goblin.allCases)
   func hidden(goblin: Goblin) {
     let spoken = face(goblin, reading: sample(goblin)).spoken(isHiding: true)

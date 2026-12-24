@@ -26,7 +26,7 @@ Runs:
   2. Linting + complexity <=10 (SwiftLint)
   3. Module boundaries (SwiftLint custom rules)
   4. Tests + coverage >=90% (swift test + llvm-cov)
-  5. Security & dead code (Periphery)
+  5. Unused code (Periphery, skipped where it is not installed)
 
 On a Mac, scripts/test-app.sh then builds the app and draws every widget.
 
@@ -83,7 +83,7 @@ run_check "Format" "format.sh" --check
 run_check "Linting" "lint.sh"
 run_check "Architecture" "architecture.sh"
 run_check "Tests" "test.sh" --coverage
-run_check "Security" "security.sh"
+run_check "Unused code" "security.sh"
 
 echo "=== Quality Checks Summary ==="
 echo "Passed: ${#PASSED_CHECKS[@]}"

@@ -11,7 +11,13 @@ var products: [Product] = [.library(name: "GoblinCore", targets: ["GoblinCore"])
 var targets: [Target] = [
   // Rules, data and sign-in with no Apple UI framework, so the tests also run on Linux.
   .target(name: "GoblinCore", swiftSettings: strict),
-  .testTarget(name: "GoblinCoreTests", dependencies: ["GoblinCore"], swiftSettings: strict),
+  .testTarget(
+    name: "GoblinCoreTests",
+    dependencies: ["GoblinCore"],
+    // The dashboards' own samples, so that both sides agree on the words.
+    resources: [.copy("Resources/samples.json")],
+    swiftSettings: strict
+  ),
 ]
 
 #if os(macOS)

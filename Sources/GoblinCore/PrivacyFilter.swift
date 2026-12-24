@@ -35,7 +35,7 @@ public enum PrivacyFilter {
     case .freedom:
       Rule(
         mainLabels: ["waiting"],
-        bubbleLabels: ["noted", "under way", "settled"],
+        bubbleLabels: ["noted", "under way", "checked off"],
         line: "No hurry on any of them",
         emptyLine: "Nothing waiting"
       )

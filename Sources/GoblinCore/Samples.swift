@@ -13,7 +13,7 @@ extension Goblin {
     case .iron: .init(value: "2 of 3", label: "lifts done")
     case .habit: .init(value: "2 of 3", label: "done today")
     case .mood: .init(value: "7", label: "check-ins")
-    case .gumption: .init(value: "5", label: "day streak")
+    case .gumption: .init(value: "5", label: "days in a row")
     case .freedom: .init(value: "3", label: "waiting")
     case .shoppin: .init(value: "6", label: "on the list")
     case .wavelength: .init(value: "Rising", label: "phase 1 of 6")
@@ -64,7 +64,7 @@ extension Goblin {
       [
         .init(glyph: .mail, value: "2", label: "noted"),
         .init(glyph: .half, value: "1", label: "under way"),
-        .init(glyph: .bird, value: "5", label: "settled"),
+        .init(glyph: .bird, value: "5", label: "checked off"),
       ]
     case .shoppin:
       [

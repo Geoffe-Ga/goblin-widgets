@@ -30,4 +30,4 @@ Macro, Iron and Habit are about today. At midnight their widgets go back to a pi
 
 ## How often they look
 
-Every 30 minutes after an answer and 15 after a failed try. iOS gives each widget a daily budget and may wait longer.
+Every 30 minutes after an answer, and 15 minutes after a try that failed for lack of a network. If a goblin isn't ready or doesn't let the app read, 3 hours, and 6 while nobody is signed in. Connecting in the app looks at once. iOS gives each widget a daily budget and may wait longer.

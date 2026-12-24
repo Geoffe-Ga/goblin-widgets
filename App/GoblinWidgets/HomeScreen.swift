@@ -37,7 +37,7 @@ struct GoblinPage: View {
         .aspectRatio(338 / 354, contentMode: .fit)
         .frame(maxWidth: 380)
       button
-      Text(verbatim: home.note ?? tip)
+      Text(verbatim: home.notes[goblin] ?? tip)
         .font(.footnote)
         .foregroundStyle(.secondary)
         .multilineTextAlignment(.center)

@@ -22,18 +22,18 @@ custom_rules:
   core_stays_portable:
     name: 'GoblinCore stays portable'
     included: 'Sources/GoblinCore/.*\.swift'
-    regex: '^\s*(public\s+|internal\s+)?import\s+(?!Foundation\b|FoundationNetworking\b)\w+'
+    regex: '^\s*((@\w+(\([^)]*\))?|public|package|internal|fileprivate|private)\s+)*import\s+(?!Foundation\b|FoundationNetworking\b)\w+'
     message: 'GoblinCore imports only Foundation, so its tests run anywhere and private-data rules stay in one place.'
     severity: error
   look_never_fetches:
     name: 'GoblinLook never fetches'
     included: 'Sources/GoblinLook/.*\.swift'
-    regex: '(^\s*import\s+GoblinLive\b)|\bURLSession\b'
+    regex: '(^\s*([@\w()]+\s+)*import\s+GoblinLive\b)|\bURLSession\b'
     message: 'GoblinLook draws a WidgetFace that GoblinCore made. It must not read data by itself.'
     severity: error
   live_never_draws:
     name: 'GoblinLive never draws'
     included: 'Sources/GoblinLive/.*\.swift'
-    regex: '^\s*import\s+(GoblinLook|SwiftUI|WidgetKit)\b'
+    regex: '^\s*([@\w()]+\s+)*import\s+(GoblinLook|SwiftUI|WidgetKit)\b'
     message: 'GoblinLive holds the Keychain and the network. It must not know about views.'
     severity: error
