@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import GoblinCore
@@ -121,6 +122,41 @@ struct TokenTests {
     // Left behind while the clock was a year ahead.
     let nextYear = FolderLease(directory: folder) { Date().addingTimeInterval(365 * 24 * 3600) }
     #expect(try await nextYear.take("a") { try await lease.take("a") { 4 } } == 4)
+  }
+
+  @Test("Of several that start at once, one has the turn")
+  func together() async throws {
+    let folder = Fixture.folder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    for round in 0..<300 {
+      let inside = Mutex(0)
+      let most = Mutex(0)
+      await withTaskGroup { group in
+        for _ in 0..<4 {
+          group.addTask {
+            _ = try? await FolderLease(directory: folder).take("a\(round)") {
+              let now = inside.withLock {
+                $0 += 1
+                return $0
+              }
+              most.withLock { $0 = max($0, now) }
+              await Task.yield()
+              inside.withLock { $0 -= 1 }
+            }
+          }
+        }
+      }
+      #expect(most.withLock { $0 } == 1)
+    }
+  }
+
+  @Test("A clock that is set back a moment doesn't open a turn that is taken")
+  func clockSetBack() async throws {
+    let folder = Fixture.folder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let first = FolderLease(directory: folder) { Fixture.noon }
+    let second = FolderLease(directory: folder) { Fixture.noon.addingTimeInterval(-1) }
+    #expect(try await first.take("a") { try await second.take("a") { 1 } == nil } == true)
   }
 
   @Test("Whoever comes back late doesn't give away a turn that is someone else's by now")

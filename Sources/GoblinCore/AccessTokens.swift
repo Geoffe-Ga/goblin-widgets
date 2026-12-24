@@ -126,23 +126,28 @@ public struct FolderLease: Lease {
     _ name: String,
     _ work: () async throws -> Value
   ) async throws -> Value? {
-    let turn = Turn(owner: UUID(), until: now().addingTimeInterval(Self.life))
+    let owner = UUID()
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     let isMine = try locked(name) { file in
-      // A turn that ends later than any new one could was written while the clock was wrong.
-      if let other = holder(file), other.until > now(), other.until <= turn.until { return false }
-      try JSONEncoder().encode(turn).write(to: file)
+      // Read under the lock, so that whoever comes second also has the later time.
+      let start = now()
+      let end = start.addingTimeInterval(Self.life)
+      // A turn that ends much later than a new one would was written while the clock was wrong.
+      // A little later is only a clock that was set back a moment.
+      let latest = end.addingTimeInterval(Self.life)
+      if let other = holder(file), other.until > start, other.until < latest { return false }
+      try JSONEncoder().encode(Turn(owner: owner, until: end)).write(to: file)
       return true
     }
     guard isMine else { return nil }
-    defer { giveBack(name, turn) }
+    defer { giveBack(name, owner) }
     return try await work()
   }
 
   /// Leaves a turn that someone else has taken over since.
-  private func giveBack(_ name: String, _ turn: Turn) {
+  private func giveBack(_ name: String, _ owner: UUID) {
     try? locked(name) { file in
-      if holder(file)?.owner == turn.owner { try FileManager.default.removeItem(at: file) }
+      if holder(file)?.owner == owner { try FileManager.default.removeItem(at: file) }
     }
   }
 
