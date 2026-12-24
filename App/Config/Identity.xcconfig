@@ -1,0 +1,7 @@
+// The app's identifiers, set in this one place. App/project.yml builds the rest from them.
+// GoblinLive/Live.swift names the App Group too, and Workshop.swift the redirect scheme.
+GOBLIN_BUNDLE_ID = com.creekmasons.GoblinWidgets
+GOBLIN_APP_GROUP = group.$(GOBLIN_BUNDLE_ID)
+// Your Apple team, so Xcode can sign for your iPhone. Put it in App/Config/Local.xcconfig,
+// which Git ignores:  DEVELOPMENT_TEAM = ABCDE12345
+#include? "Local.xcconfig"

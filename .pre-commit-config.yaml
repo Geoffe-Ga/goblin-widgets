@@ -3,6 +3,7 @@
 # Run manually: pre-commit run --all-files
 
 default_language_version: {}
+exclude: '^Sources/GoblinLook/Resources/'
 repos:
 - repo: https://github.com/pre-commit/pre-commit-hooks
   rev: v4.5.0
@@ -37,6 +38,13 @@ repos:
   - id: swiftlint
     name: SwiftLint
     entry: swiftlint lint --strict
+    language: system
+    types:
+    - swift
+    pass_filenames: false
+  - id: architecture
+    name: Module boundaries
+    entry: ./scripts/architecture.sh
     language: system
     types:
     - swift

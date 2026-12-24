@@ -19,10 +19,10 @@ while [[ $# -gt 0 ]]; do
             cat << EOF
 Usage: $(basename "$0") [OPTIONS]
 
-Run security and dead-code checks.
+Look for unused code.
 
 Division of labor:
-  - Secret scanning (gitleaks + detect-secrets) runs in pre-commit.
+  - Secret scanning runs in pre-commit (gitleaks, detect-secrets) and in CI (gitleaks).
   - SwiftLint's crash-safety/security rules run in lint.sh.
   - This script adds Periphery dead-code detection
     (install: brew install periphery).
@@ -50,7 +50,7 @@ if $VERBOSE; then
     set -x
 fi
 
-echo "=== Security & Dead Code (Periphery) ==="
+echo "=== Unused code (Periphery) ==="
 
 # Pragmatic default: a missing Periphery binary warns instead of failing
 # so a fresh clone passes check-all.sh out of the box. Tighten by
@@ -64,5 +64,5 @@ fi
 
 periphery scan --strict || { echo "✗ Periphery found unused code" >&2; exit 1; }
 
-echo "✓ Security checks passed"
+echo "✓ No unused code"
 exit 0

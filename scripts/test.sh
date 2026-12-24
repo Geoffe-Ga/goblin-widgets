@@ -53,7 +53,7 @@ fi
 
 echo "=== Running Tests (swift test) ==="
 
-swift test --enable-code-coverage || { echo "✗ Tests failed" >&2; exit 1; }
+swift test --enable-code-coverage --filter GoblinCoreTests || { echo "✗ Tests failed" >&2; exit 1; }
 
 if $COVERAGE; then
     # swift test emits llvm-cov export JSON; --show-codecov-path points
@@ -65,8 +65,12 @@ import sys
 
 path, threshold = sys.argv[1], float(sys.argv[2])
 with open(path, encoding="utf-8") as handle:
-    percent = json.load(handle)["data"][0]["totals"]["lines"]["percent"]
-print(f"Line coverage: {percent:.2f}% (threshold: {threshold:.0f}%)")
+    files = json.load(handle)["data"][0]["files"]
+# GoblinCore holds the logic, and these tests are its gate. The drawings and the
+# Keychain need iOS: scripts/test-app.sh runs those in the simulator.
+lines = [f["summary"]["lines"] for f in files if "/Sources/GoblinCore/" in f["filename"]]
+percent = 100 * sum(n["covered"] for n in lines) / sum(n["count"] for n in lines)
+print(f"GoblinCore line coverage: {percent:.2f}% (threshold: {threshold:.0f}%)")
 sys.exit(0 if percent >= threshold else 1)
 PYEOF
 fi

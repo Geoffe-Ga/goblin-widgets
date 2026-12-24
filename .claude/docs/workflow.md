@@ -16,8 +16,7 @@ When all CI checks pass with zero warnings, zero errors, and maximum quality met
 - ✅ Linting: 0 errors, 0 warnings
 - ✅ Type checking: 0 errors
 - ✅ Security: 0 vulnerabilities
-- ✅ Mutation score: ≥80%
-- ✅ Docstring coverage: ≥95%
+- ✅ Every widget draws, by day and at night
 
 This represents **MAXIMUM QUALITY ENGINEERING**—the standard to which all code must aspire.
 
@@ -83,16 +82,14 @@ The Stay Green workflow enforces iterative quality improvement through **4 seque
    - If CI fails: fix locally, re-run Gate 1, push again
    - Only proceed when all CI jobs show ✅
 
-3. **Gate 3: Mutation Testing** (Iterate Until 80%+)
-   - Run `./scripts/mutation.sh` (or wait for CI job)
-   - If score < 80%: add tests to kill surviving mutants
-   - Re-run Gate 1, push, wait for CI
-   - Only proceed when mutation score ≥ 80%
+3. **Gate 3: Tests That Can Fail**
+   - Break each new GoblinCore rule by hand once, and see a test fail
+   - If none fails, add one
 
 4. **Gate 4: Code Review** (Iterate Until LGTM)
    - Wait for code review (AI or human)
    - If feedback provided: address ALL concerns
-   - Re-run Gate 1, push, wait for CI and mutation
+   - Re-run Gate 1, push, wait for CI
    - Only merge when review shows LGTM with no reservations
 
 ### 2.2 Quick Checklist
@@ -102,7 +99,7 @@ Before creating/updating a PR:
 - [ ] Gate 1: `./scripts/check-all.sh` passes locally (exit 0)
 - [ ] Push changes: `git push origin feature-branch`
 - [ ] Gate 2: All CI jobs show ✅ (green)
-- [ ] Gate 3: Mutation score ≥ 80% (if applicable)
+- [ ] Gate 3: Each new rule has a test that fails without it
 - [ ] Gate 4: Code review shows LGTM
 - [ ] Ready to merge!
 
@@ -131,7 +128,7 @@ Before creating/updating a PR:
 2. **Implement Changes**
    - Follow the coding standards outlined in [Tools](tools.md)
    - Write tests first (TDD approach)
-   - Ensure docstrings for all public APIs
+   - Say in a comment what a public type is for, where its name doesn't
    - Update documentation as needed
 
 3. **Run Quality Checks**
@@ -139,12 +136,11 @@ Before creating/updating a PR:
    ./scripts/check-all.sh
    ```
    This runs (in order):
-   - Formatting checks (ruff format, black)
-   - Linting (ruff, pylint, mypy)
-   - Security checks (bandit, pip-audit)
-   - Tests with coverage
-   - Docstring coverage (pydocstyle / ruff D rules)
-   - Code quality metrics
+   - Formatting (swift-format)
+   - Linting and complexity (SwiftLint)
+   - Module boundaries (SwiftLint custom rules)
+   - Tests with coverage of GoblinCore
+   - Unused code, where Periphery is installed
 
 4. **Commit with Conventional Commits**
    ```bash
@@ -157,12 +153,10 @@ Before creating/updating a PR:
 5. **Create Pull Request**
    - Reference the issue number in the PR title
    - Ensure all CI checks pass
-   - Request review from CODEOWNERS
 
 6. **Merge to Main**
-   - Requires at least one review approval
+   - The review says LGTM for the current head
    - All CI checks must pass
-   - Commit history must be linear
 
 ### 3.2 Branch Strategy
 

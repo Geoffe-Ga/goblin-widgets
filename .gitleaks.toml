@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+# detect-secrets keeps hashes of reviewed findings here, never the findings.
+[allowlist]
+paths = ['''^\.secrets\.baseline$''']

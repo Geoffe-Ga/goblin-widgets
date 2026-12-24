@@ -10,8 +10,13 @@
 # Periphery (scripts/security.sh).
 
 included:
+  - App
   - Sources
   - Tests
+
+excluded:
+  - .build
+  - App/Generated
 
 opt_in_rules:
   # Crash safety: forbid force unwraps/casts/tries outside tests.
@@ -22,6 +27,16 @@ opt_in_rules:
   - unowned_variable_capture
   # Diagnostics: fatalError without a message hides crash causes.
   - fatal_error_message
+
+# swift-format owns the layout, and it writes these two its own way.
+disabled_rules:
+  - opening_brace
+  - trailing_comma
+
+line_length: 120
+
+identifier_name:
+  excluded: [id, no, x, y]
 
 cyclomatic_complexity:
   warning: 10

@@ -24,8 +24,11 @@ Run all quality checks in sequence.
 Runs:
   1. Format check (swift-format)
   2. Linting + complexity <=10 (SwiftLint)
-  3. Tests + coverage >=90% (swift test + llvm-cov)
-  4. Security & dead code (Periphery)
+  3. Module boundaries (SwiftLint custom rules)
+  4. Tests + coverage >=90% (swift test + llvm-cov)
+  5. Unused code (Periphery, skipped where it is not installed)
+
+On a Mac, scripts/test-app.sh then builds the app and draws every widget.
 
 OPTIONS:
     --verbose   Show detailed output
@@ -76,10 +79,11 @@ run_check() {
     echo ""
 }
 
-run_check "Format" "format.sh"
+run_check "Format" "format.sh" --check
 run_check "Linting" "lint.sh"
+run_check "Architecture" "architecture.sh"
 run_check "Tests" "test.sh" --coverage
-run_check "Security" "security.sh"
+run_check "Unused code" "security.sh"
 
 echo "=== Quality Checks Summary ==="
 echo "Passed: ${#PASSED_CHECKS[@]}"

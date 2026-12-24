@@ -1,60 +1,39 @@
-# SwiftLint custom rules enforcing layered architecture.
+# SwiftLint custom rules that keep the three modules apart.
 #
-# No native Swift layer linter exists (unlike import-linter for Python,
-# dependency-cruiser for TypeScript, go-arch-lint for Go, or cargo-deny
-# for Rust), so layer rules are expressed as SwiftLint custom regex rules
-# over `import` statements.
+# Adapted from the Start Green Stay Green scaffold, whose layers map onto this
+# repository's modules like this:
 #
-# Enforcement limits (documented, not hidden):
-#   - Custom rules are regex matches over source text,
-#     not a resolved dependency graph. They only catch explicit `import`
-#     statements of layer modules; they cannot see transitive dependencies.
-#   - Layers must be modeled as separate SPM targets/modules named
-#     Presentation, Application, Domain, and Infrastructure. References
-#     within a single module never need an `import` and are NOT caught.
-#   - No cycle rule is needed here:
-#     Swift Package Manager itself rejects circular target dependencies
-#     at build time.
+#   Domain          GoblinCore   what a widget shows, the server calls, sign-in rules
+#   Presentation    GoblinLook   drawings, lettering, layouts   -> GoblinCore
+#   Infrastructure  GoblinLive   Keychain, App Group, network   -> GoblinCore
 #
-# Dependency matrix (mirrors the Go go-arch-lint config):
-#   presentation -> application, domain
-#   application  -> domain
-#   infrastructure -> domain
-#   domain       -> (nothing)
+# The rules match `import` lines, so they see direct imports only. Swift Package
+# Manager itself refuses circular dependencies.
 #
-# Run with:
-#   swiftlint lint --config .swiftlint-architecture.yml
+# Run with: ./scripts/architecture.sh
 
-# Run only the custom architecture rules from this config so this check
-# stays orthogonal to the general lint pass (.swiftlint.yml).
 only_rules:
   - custom_rules
 
 included:
-  - Sources
+  - ../../Sources
 
 custom_rules:
-  domain_layer_purity:
-    name: 'Domain layer purity'
-    included: 'Sources/Domain/.*\.swift'
-    regex: '^\s*(@testable\s+)?import\s+(Presentation|Application|Infrastructure)\b'
-    message: 'Domain must not import Presentation, Application, or Infrastructure.'
+  core_stays_portable:
+    name: 'GoblinCore stays portable'
+    included: 'Sources/GoblinCore/.*\.swift'
+    regex: '^\s*((@\w+(\([^)]*\))?|public|package|internal|fileprivate|private)\s+)*import\s+(?!Foundation\b|FoundationNetworking\b)\w+'
+    message: 'GoblinCore imports only Foundation, so its tests run anywhere and private-data rules stay in one place.'
     severity: error
-  application_layer_boundary:
-    name: 'Application layer boundary'
-    included: 'Sources/Application/.*\.swift'
-    regex: '^\s*(@testable\s+)?import\s+(Presentation|Infrastructure)\b'
-    message: 'Application may only depend on Domain, never on outer layers.'
+  look_never_fetches:
+    name: 'GoblinLook never fetches'
+    included: 'Sources/GoblinLook/.*\.swift'
+    regex: '(^\s*([@\w()]+\s+)*import\s+GoblinLive\b)|\bURLSession\b'
+    message: 'GoblinLook draws a WidgetFace that GoblinCore made. It must not read data by itself.'
     severity: error
-  infrastructure_layer_boundary:
-    name: 'Infrastructure layer boundary'
-    included: 'Sources/Infrastructure/.*\.swift'
-    regex: '^\s*(@testable\s+)?import\s+(Presentation|Application)\b'
-    message: 'Infrastructure may only depend on Domain.'
-    severity: error
-  presentation_layer_boundary:
-    name: 'Presentation layer boundary'
-    included: 'Sources/Presentation/.*\.swift'
-    regex: '^\s*(@testable\s+)?import\s+Infrastructure\b'
-    message: 'Presentation may depend on Application and Domain only.'
+  live_never_draws:
+    name: 'GoblinLive never draws'
+    included: 'Sources/GoblinLive/.*\.swift'
+    regex: '^\s*([@\w()]+\s+)*import\s+(GoblinLook|SwiftUI|WidgetKit)\b'
+    message: 'GoblinLive holds the Keychain and the network. It must not know about views.'
     severity: error

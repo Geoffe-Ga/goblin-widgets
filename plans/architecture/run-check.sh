@@ -8,6 +8,6 @@ if ! command -v swiftlint &> /dev/null; then
     exit 1
 fi
 
-swiftlint lint --config plans/architecture/.swiftlint-architecture.yml
+swiftlint lint --strict --config plans/architecture/.swiftlint-architecture.yml
 
 echo "✅ Architecture checks passed!"

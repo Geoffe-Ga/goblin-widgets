@@ -1,0 +1,153 @@
+{
+ "ink": "#1f1c17",
+ "cream": "#fbf8f0",
+ "skin": "#8cbf4f",
+ "skinShade": "#6f9f3a",
+ "yellow": "#f2c230",
+ "goblins": {
+  "macro": {
+   "name": "Macro Goblin",
+   "stage": "Beige",
+   "stageColor": "#cbb68e",
+   "bubbleFill": "#f0ebdf",
+   "day": {
+    "sky": "#f3ede4",
+    "hill": "#cbb68e",
+    "wordsOnSky": "#1f1c17",
+    "wordsOnHill": "#1f1c17"
+   },
+   "night": {
+    "sky": "#312c23",
+    "hill": "#665c48",
+    "wordsOnSky": "#fbf8f0",
+    "wordsOnHill": "#fbf8f0"
+   }
+  },
+  "iron": {
+   "name": "Iron Goblin",
+   "stage": "Orange",
+   "stageColor": "#d9822b",
+   "bubbleFill": "#f4dcc4",
+   "day": {
+    "sky": "#f6e1cc",
+    "hill": "#d9822b",
+    "wordsOnSky": "#1f1c17",
+    "wordsOnHill": "#1f1c17"
+   },
+   "night": {
+    "sky": "#342413",
+    "hill": "#6d441c",
+    "wordsOnSky": "#fbf8f0",
+    "wordsOnHill": "#fbf8f0"
+   }
+  },
+  "habit": {
+   "name": "Habit Goblin",
+   "stage": "Orange",
+   "stageColor": "#d9822b",
+   "bubbleFill": "#f4dcc4",
+   "day": {
+    "sky": "#f6e1cc",
+    "hill": "#d9822b",
+    "wordsOnSky": "#1f1c17",
+    "wordsOnHill": "#1f1c17"
+   },
+   "night": {
+    "sky": "#342413",
+    "hill": "#6d441c",
+    "wordsOnSky": "#fbf8f0",
+    "wordsOnHill": "#fbf8f0"
+   }
+  },
+  "mood": {
+   "name": "Mood Goblin",
+   "stage": "Purple",
+   "stageColor": "#6b4c9a",
+   "bubbleFill": "#d6cde3",
+   "day": {
+    "sky": "#dbd4e7",
+    "hill": "#6b4c9a",
+    "wordsOnSky": "#1f1c17",
+    "wordsOnHill": "#fbf8f0"
+   },
+   "night": {
+    "sky": "#221b25",
+    "hill": "#3b2c4e",
+    "wordsOnSky": "#fbf8f0",
+    "wordsOnHill": "#fbf8f0"
+   }
+  },
+  "gumption": {
+   "name": "Gumption Goblin",
+   "stage": "Red",
+   "stageColor": "#b5362e",
+   "bubbleFill": "#eac7c4",
+   "day": {
+    "sky": "#edcfcd",
+    "hill": "#b5362e",
+    "wordsOnSky": "#1f1c17",
+    "wordsOnHill": "#fbf8f0"
+   },
+   "night": {
+    "sky": "#2e1814",
+    "hill": "#5c221d",
+    "wordsOnSky": "#fbf8f0",
+    "wordsOnHill": "#fbf8f0"
+   }
+  },
+  "freedom": {
+   "name": "Freedom Goblin",
+   "stage": "Teal",
+   "stageColor": "#2a8c8c",
+   "bubbleFill": "#c3dfdf",
+   "day": {
+    "sky": "#c9dddd",
+    "hill": "#1f7272",
+    "wordsOnSky": "#1f1c17",
+    "wordsOnHill": "#fbf8f0"
+   },
+   "night": {
+    "sky": "#16211f",
+    "hill": "#193d3c",
+    "wordsOnSky": "#fbf8f0",
+    "wordsOnHill": "#fbf8f0"
+   }
+  },
+  "shoppin": {
+   "name": "Shoppin’ Goblin",
+   "stage": "Orange",
+   "stageColor": "#d9822b",
+   "bubbleFill": "#f4dcc4",
+   "day": {
+    "sky": "#f6e1cc",
+    "hill": "#d9822b",
+    "wordsOnSky": "#1f1c17",
+    "wordsOnHill": "#1f1c17"
+   },
+   "night": {
+    "sky": "#342413",
+    "hill": "#6d441c",
+    "wordsOnSky": "#fbf8f0",
+    "wordsOnHill": "#fbf8f0"
+   }
+  },
+  "wavelength": {
+   "name": "Wavelength Goblin",
+   "stage": "Yellow",
+   "stageColor": "#e0b52a",
+   "bubbleFill": "#f6eac3",
+   "day": {
+    "sky": "#f8edcc",
+    "hill": "#e0b52a",
+    "wordsOnSky": "#1f1c17",
+    "wordsOnHill": "#1f1c17"
+   },
+   "night": {
+    "sky": "#352c13",
+    "hill": "#705b1b",
+    "wordsOnSky": "#fbf8f0",
+    "wordsOnHill": "#fbf8f0"
+   }
+  }
+ }
+}
