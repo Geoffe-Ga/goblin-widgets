@@ -1,0 +1,60 @@
+# SwiftLint custom rules enforcing layered architecture.
+#
+# No native Swift layer linter exists (unlike import-linter for Python,
+# dependency-cruiser for TypeScript, go-arch-lint for Go, or cargo-deny
+# for Rust), so layer rules are expressed as SwiftLint custom regex rules
+# over `import` statements.
+#
+# Enforcement limits (documented, not hidden):
+#   - Custom rules are regex matches over source text,
+#     not a resolved dependency graph. They only catch explicit `import`
+#     statements of layer modules; they cannot see transitive dependencies.
+#   - Layers must be modeled as separate SPM targets/modules named
+#     Presentation, Application, Domain, and Infrastructure. References
+#     within a single module never need an `import` and are NOT caught.
+#   - No cycle rule is needed here:
+#     Swift Package Manager itself rejects circular target dependencies
+#     at build time.
+#
+# Dependency matrix (mirrors the Go go-arch-lint config):
+#   presentation -> application, domain
+#   application  -> domain
+#   infrastructure -> domain
+#   domain       -> (nothing)
+#
+# Run with:
+#   swiftlint lint --config .swiftlint-architecture.yml
+
+# Run only the custom architecture rules from this config so this check
+# stays orthogonal to the general lint pass (.swiftlint.yml).
+only_rules:
+  - custom_rules
+
+included:
+  - Sources
+
+custom_rules:
+  domain_layer_purity:
+    name: 'Domain layer purity'
+    included: 'Sources/Domain/.*\.swift'
+    regex: '^\s*(@testable\s+)?import\s+(Presentation|Application|Infrastructure)\b'
+    message: 'Domain must not import Presentation, Application, or Infrastructure.'
+    severity: error
+  application_layer_boundary:
+    name: 'Application layer boundary'
+    included: 'Sources/Application/.*\.swift'
+    regex: '^\s*(@testable\s+)?import\s+(Presentation|Infrastructure)\b'
+    message: 'Application may only depend on Domain, never on outer layers.'
+    severity: error
+  infrastructure_layer_boundary:
+    name: 'Infrastructure layer boundary'
+    included: 'Sources/Infrastructure/.*\.swift'
+    regex: '^\s*(@testable\s+)?import\s+(Presentation|Application)\b'
+    message: 'Infrastructure may only depend on Domain.'
+    severity: error
+  presentation_layer_boundary:
+    name: 'Presentation layer boundary'
+    included: 'Sources/Presentation/.*\.swift'
+    regex: '^\s*(@testable\s+)?import\s+Infrastructure\b'
+    message: 'Presentation may depend on Application and Domain only.'
+    severity: error
