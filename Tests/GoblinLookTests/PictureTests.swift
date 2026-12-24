@@ -40,11 +40,10 @@ import WidgetKit
       } + [Shot(goblin: goblin, kind: .medium, night: false, isPicture: true)]
     }
 
-    private func face(_ goblin: Goblin, isPicture: Bool = false) -> WidgetFace {
+    private func sampleFace(_ goblin: Goblin, isPicture: Bool = false) -> WidgetFace {
       .make(
         goblin: goblin,
-        reading: Reading(dashboard: .sample(goblin), fetchedAt: .now),
-        connection: .connected,
+        source: .connected(Reading(dashboard: .sample(goblin), fetchedAt: .now)),
         showsNumbers: !isPicture,
         now: .now,
         calendar: .current
@@ -88,7 +87,7 @@ import WidgetKit
 
     @Test("Every size draws, by day and at night", arguments: shots)
     func home(shot: Shot) throws {
-      let face = face(shot.goblin, isPicture: shot.isPicture)
+      let face = sampleFace(shot.goblin, isPicture: shot.isPicture)
       let view = HomeFace(face: face, kind: shot.kind)
         .background { HomeBackground(face: face, kind: shot.kind) }
         .frame(width: shot.size.width, height: shot.size.height)
@@ -101,7 +100,7 @@ import WidgetKit
 
     @Test("A tinted Home Screen keeps the number readable", arguments: Goblin.allCases)
     func tinted(goblin: Goblin) throws {
-      let view = HomeFace(face: face(goblin), kind: .medium)
+      let view = HomeFace(face: sampleFace(goblin), kind: .medium)
         .frame(width: 338, height: 158)
         .environment(\.colorScheme, .dark)
         .environment(\.widgetRenderingMode, .accented)
@@ -112,7 +111,7 @@ import WidgetKit
     @Test("The Lock Screen shapes draw", arguments: Goblin.allCases)
     func lock(goblin: Goblin) throws {
       let shown = Detail.automatic.showsNumbers(for: goblin, onLockScreen: true)
-      let face = face(goblin, isPicture: !shown)
+      let face = sampleFace(goblin, isPicture: !shown)
       let view = HStack(spacing: 16) {
         LockFace(face: face, kind: .circular).frame(width: 72, height: 72)
         LockFace(face: face, kind: .rectangular).frame(width: 160, height: 72)
