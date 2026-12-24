@@ -3,6 +3,7 @@ import Foundation
 import GoblinCore
 import GoblinLive
 import Observation
+import SwiftUI
 import WidgetKit
 
 /// Which goblins are connected, and what each one last said.

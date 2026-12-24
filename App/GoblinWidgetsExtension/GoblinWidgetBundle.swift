@@ -1,3 +1,4 @@
+import GoblinCore
 import SwiftUI
 import WidgetKit
 
