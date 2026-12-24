@@ -57,8 +57,9 @@ public struct GoblinReader: Sendable {
 
   public func look(at goblin: Goblin, now: Date) async -> Look {
     do throws(GoblinError) {
-      let token = try await tokens.current(for: goblin, now: now)
-      let dashboard = try await client.dashboard(for: goblin, accessToken: token)
+      let dashboard = try await dashboard(of: goblin, now: now)
+      // Disconnected while the answer was on its way: nothing may come back after that.
+      if tokens.isSignedOut(goblin) { throw .needsSignIn }
       let reading = Reading(dashboard: dashboard, fetchedAt: now)
       try? cache.save(reading)
       return Look(source: .connected(reading), failure: nil, nextLook: now.addingTimeInterval(30 * 60))
@@ -68,6 +69,8 @@ public struct GoblinReader: Sendable {
         cache.remove(goblin)
         return Look(source: .signedOut, failure: error, nextLook: now.addingTimeInterval(6 * 3600))
       }
+      // This account may no longer read the goblin, so its old numbers go too.
+      if error == .notAllowed { cache.remove(goblin) }
       return Look(
         source: .connected(cache.reading(for: goblin)),
         failure: error,
@@ -76,14 +79,22 @@ public struct GoblinReader: Sendable {
     }
   }
 
-  /// The moments at which a widget changes without a new answer: now, and midnight for a
-  /// goblin whose numbers are about today.
-  public static func moments(for goblin: Goblin, now: Date, until end: Date, calendar: Calendar) -> [Date] {
-    guard
-      goblin.isAboutToday,
-      let midnight = calendar.nextDate(after: now, matching: DateComponents(hour: 0), matchingPolicy: .nextTime),
-      midnight < end.addingTimeInterval(24 * 3600)
-    else { return [now] }
-    return [now, midnight]
+  /// Asks once more with a new token if the server refuses the saved one before its time.
+  private func dashboard(of goblin: Goblin, now: Date) async throws(GoblinError) -> Dashboard {
+    let token = try await tokens.current(for: goblin, now: now)
+    do throws(GoblinError) {
+      return try await client.dashboard(for: goblin, accessToken: token)
+    } catch {
+      guard error == .needsSignIn else { throw error }
+    }
+    let another = try await tokens.current(for: goblin, now: now, insteadOf: token)
+    return try await client.dashboard(for: goblin, accessToken: another)
+  }
+
+  /// The moments at which a widget changes without a new answer: now, and when its numbers are
+  /// no longer true.
+  public static func moments(for goblin: Goblin, reading: Reading?, now: Date, calendar: Calendar) -> [Date] {
+    guard let end = reading?.end(for: goblin, calendar: calendar), end > now else { return [now] }
+    return [now, end]
   }
 }

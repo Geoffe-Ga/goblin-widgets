@@ -11,12 +11,21 @@ public struct TokenSet: Codable, Equatable, Sendable {
   public var expiresAt: Date
   /// Where to renew. Saved so that a widget needs one request to renew, not three.
   public var tokenEndpoint: URL
+  /// Where to say that this sign-in is over, if the service has such an address.
+  public var revocationEndpoint: URL?
 
-  public init(accessToken: String, refreshToken: String?, expiresAt: Date, tokenEndpoint: URL) {
+  public init(
+    accessToken: String,
+    refreshToken: String?,
+    expiresAt: Date,
+    tokenEndpoint: URL,
+    revocationEndpoint: URL? = nil
+  ) {
     self.accessToken = accessToken
     self.refreshToken = refreshToken
     self.expiresAt = expiresAt
     self.tokenEndpoint = tokenEndpoint
+    self.revocationEndpoint = revocationEndpoint
   }
 }
 
@@ -24,6 +33,7 @@ public struct AuthorizationServer: Equatable, Sendable {
   public var issuer: URL
   public var authorizationEndpoint: URL
   public var tokenEndpoint: URL
+  public var revocationEndpoint: URL?
 }
 
 /// One try at signing in to one goblin: OAuth's authorization code flow with PKCE.
@@ -78,7 +88,9 @@ public struct SignInAttempt: Sendable {
     guard
       callback.scheme?.lowercased() == workshop.redirect.scheme?.lowercased(),
       callback.path == workshop.redirect.path,
-      only("state") == state
+      only("state") == state,
+      // Services that name themselves in the answer (RFC 9207) must be the one that was asked.
+      items.allSatisfy({ $0.name != "iss" || $0.value == server.issuer.absoluteString })
     else { throw .needsSignIn }
     guard let code = only("code"), !code.isEmpty else { throw .notAllowed }
     return code
@@ -117,31 +129,43 @@ public struct SignInService: Sendable {
     let metadata: ServerMetadata = try await read(issuer.appending(path: ".well-known/oauth-authorization-server"))
     // The codes and tokens go to these addresses, so they must belong to the service that was named.
     guard
-      metadata.issuer.host() == issuer.host(),
+      metadata.issuer.absoluteString.trimmingSlash == issuer.absoluteString.trimmingSlash,
       [metadata.authorizationEndpoint, metadata.tokenEndpoint].allSatisfy({
         $0.scheme == "https" && $0.host() == issuer.host()
       })
     else { throw .notReady }
     return AuthorizationServer(
-      issuer: issuer,
+      issuer: metadata.issuer,
       authorizationEndpoint: metadata.authorizationEndpoint,
-      tokenEndpoint: metadata.tokenEndpoint
+      tokenEndpoint: metadata.tokenEndpoint,
+      revocationEndpoint: metadata.revocationEndpoint.flatMap {
+        $0.scheme == "https" && $0.host() == issuer.host() ? $0 : nil
+      }
     )
   }
 
   public func finish(_ attempt: SignInAttempt, callback: URL, now: Date) async throws(GoblinError) -> TokenSet {
     let code = try attempt.code(from: callback)
-    return try await tokens(
+    var tokens = try await tokens(
       from: attempt.server.tokenEndpoint,
       form: attempt.exchangeForm(code: code),
       previousRefresh: nil,
       now: now
     )
+    tokens.revocationEndpoint = attempt.server.revocationEndpoint
+    return tokens
+  }
+
+  /// Tells the service that this sign-in is over (RFC 7009). The iPhone forgets it either way.
+  public func revoke(_ tokens: TokenSet, for goblin: Goblin) async {
+    guard let endpoint = tokens.revocationEndpoint else { return }
+    let form = [("token", tokens.refreshToken ?? tokens.accessToken), ("client_id", workshop.clientID(goblin))]
+    _ = try? await transport.send(Self.post(form, to: endpoint))
   }
 
   public func renew(_ old: TokenSet, for goblin: Goblin, now: Date) async throws(GoblinError) -> TokenSet {
     guard let refresh = old.refreshToken else { throw .needsSignIn }
-    return try await tokens(
+    var tokens = try await tokens(
       from: old.tokenEndpoint,
       form: [
         ("grant_type", "refresh_token"),
@@ -152,6 +176,17 @@ public struct SignInService: Sendable {
       previousRefresh: refresh,
       now: now
     )
+    tokens.revocationEndpoint = old.revocationEndpoint
+    return tokens
+  }
+
+  private static func post(_ form: [(String, String)], to endpoint: URL) -> URLRequest {
+    var request = URLRequest(url: endpoint, timeoutInterval: 20)
+    request.httpMethod = "POST"
+    request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    request.httpBody = Data(form.map { $0.0 + "=" + $0.1.formEncoded }.joined(separator: "&").utf8)
+    return request
   }
 
   private func tokens(
@@ -160,17 +195,13 @@ public struct SignInService: Sendable {
     previousRefresh: String?,
     now: Date
   ) async throws(GoblinError) -> TokenSet {
-    var request = URLRequest(url: endpoint, timeoutInterval: 20)
-    request.httpMethod = "POST"
-    request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-    request.setValue("application/json", forHTTPHeaderField: "Accept")
-    request.httpBody = Data(form.map { $0.0 + "=" + $0.1.formEncoded }.joined(separator: "&").utf8)
     let answer: HTTPAnswer
-    do { answer = try await transport.send(request) } catch { throw .tryLater }
-    switch answer.status {
-    case 200: break
-    case 400, 401, 403: throw .needsSignIn
-    default: throw .tryLater
+    do { answer = try await transport.send(Self.post(form, to: endpoint)) } catch { throw .tryLater }
+    guard answer.status == 200 else {
+      // Only this answer means that the sign-in is over. A blocked request, or a client document
+      // that can't be read just now, must not send the person to sign in again.
+      let refusal = try? JSONDecoder.oauth.decode(Refusal.self, from: answer.body)
+      throw refusal?.error == "invalid_grant" ? .needsSignIn : .tryLater
     }
     guard
       let granted = try? JSONDecoder.oauth.decode(GrantedTokens.self, from: answer.body),
@@ -206,6 +237,11 @@ private struct ServerMetadata: Decodable {
   let issuer: URL
   let authorizationEndpoint: URL
   let tokenEndpoint: URL
+  let revocationEndpoint: URL?
+}
+
+private struct Refusal: Decodable {
+  let error: String
 }
 
 private struct GrantedTokens: Decodable {
@@ -234,6 +270,8 @@ extension Data {
 }
 
 extension String {
+  fileprivate var trimmingSlash: Substring { hasSuffix("/") ? dropLast() : self[...] }
+
   var formEncoded: String {
     let safe = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
     return addingPercentEncoding(withAllowedCharacters: safe) ?? ""

@@ -25,6 +25,14 @@ public struct Reading: Codable, Equatable, Sendable {
     self.dashboard = dashboard
     self.fetchedAt = fetchedAt
   }
+
+  /// When its numbers stop being true: at midnight if they are about today, else after a day.
+  public func end(for goblin: Goblin, calendar: Calendar) -> Date {
+    let nextDay = fetchedAt.addingTimeInterval(24 * 3600)
+    guard goblin.isAboutToday else { return nextDay }
+    let midnight = DateComponents(hour: 0)
+    return calendar.nextDate(after: fetchedAt, matching: midnight, matchingPolicy: .nextTime) ?? nextDay
+  }
 }
 
 /// What a widget has to draw from.
@@ -78,8 +86,8 @@ public struct WidgetFace: Equatable, Sendable {
     guard let reading = source.reading, reading.dashboard.goblin == goblin else {
       return WidgetFace(goblin: goblin, line: "Back in a bit")
     }
-    if goblin.isAboutToday, !calendar.isDate(reading.fetchedAt, inSameDayAs: now) {
-      return WidgetFace(goblin: goblin, line: "A fresh day")
+    guard now < reading.end(for: goblin, calendar: calendar) else {
+      return WidgetFace(goblin: goblin, line: goblin.isAboutToday ? "A fresh day" : "Back in a bit")
     }
     let safe = PrivacyFilter.apply(to: reading.dashboard)
     guard !safe.empty, let main = safe.main else {
@@ -88,8 +96,9 @@ public struct WidgetFace: Equatable, Sendable {
     return WidgetFace(goblin: goblin, main: main, bubbles: safe.bubbles, line: safe.line)
   }
 
-  /// What VoiceOver says.
-  public var spoken: String {
+  /// What VoiceOver says. While iOS hides private things, it says only whose widget this is.
+  public func spoken(isHiding: Bool = false) -> String {
+    if isHiding && goblin.isPrivate { return goblin.name }
     var parts = [goblin.name]
     if let main { parts.append([main.value, main.label].filter { !$0.isEmpty }.joined(separator: " ")) }
     parts += bubbles.map { $0.value + " " + $0.label }

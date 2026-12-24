@@ -34,6 +34,7 @@ public struct HomeBackground: View {
 public struct HomeFace: View {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.widgetRenderingMode) private var renderingMode
+  @Environment(\.redactionReasons) private var redactionReasons
   let face: WidgetFace
   let kind: SceneGeometry.Kind
 
@@ -67,7 +68,7 @@ public struct HomeFace: View {
       .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
     }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(verbatim: face.spoken))
+    .accessibilityLabel(Text(verbatim: face.spoken(isHiding: redactionReasons.contains(.privacy))))
   }
 
   private var colors: (wordsOnSky: RGB, wordsOnHill: RGB) {

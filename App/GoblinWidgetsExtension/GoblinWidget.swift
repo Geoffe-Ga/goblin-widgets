@@ -64,7 +64,7 @@ struct GoblinProvider: AppIntentTimelineProvider {
   private func look(_ intent: GoblinWidgetIntent, _ context: Context) async -> Timeline<GoblinEntry> {
     let now = Date.now
     let look = await Live.reader.look(at: goblin, now: now)
-    let moments = GoblinReader.moments(for: goblin, now: now, until: look.nextLook, calendar: .current)
+    let moments = GoblinReader.moments(for: goblin, reading: look.source.reading, now: now, calendar: .current)
     return Timeline(
       entries: moments.map { entry(from: look.source, intent, context, at: $0) },
       policy: .after(look.nextLook)
@@ -147,4 +147,6 @@ func goblinWidget(_ goblin: Goblin) -> some WidgetConfiguration {
     .systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline,
   ])
   .contentMarginsDisabled()
+  // StandBy shows Home Screen sizes on a locked iPhone, so private goblins aren't offered there.
+  .disfavoredLocations([.standBy], for: goblin.isPrivate ? [.systemSmall] : [])
 }

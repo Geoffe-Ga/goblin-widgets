@@ -6,6 +6,7 @@ import WidgetKit
 public struct LockFace: View {
   public enum Kind: Sendable { case circular, rectangular, inline }
 
+  @Environment(\.redactionReasons) private var redactionReasons
   let face: WidgetFace
   let kind: Kind
 
@@ -41,7 +42,7 @@ public struct LockFace: View {
     }
     .widgetAccentable()
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(verbatim: face.spoken))
+    .accessibilityLabel(Text(verbatim: face.spoken(isHiding: redactionReasons.contains(.privacy))))
   }
 
   private var rectangular: some View {
@@ -60,6 +61,6 @@ public struct LockFace: View {
       Spacer(minLength: 0)
     }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(verbatim: face.spoken))
+    .accessibilityLabel(Text(verbatim: face.spoken(isHiding: redactionReasons.contains(.privacy))))
   }
 }

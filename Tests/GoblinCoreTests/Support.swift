@@ -15,10 +15,19 @@ final class ScriptedTransport: HTTPTransport {
   }
 
   private let state: Mutex<State>
+  private let endsWhenCancelled: Bool
+  private let meanwhile: @Sendable () -> Void
 
   /// Nil stands for a network that is down.
-  init(_ answers: [HTTPAnswer?]) {
+  /// - Parameter meanwhile: what happens elsewhere while a request is on its way.
+  init(
+    _ answers: [HTTPAnswer?],
+    endsWhenCancelled: Bool = false,
+    meanwhile: @escaping @Sendable () -> Void = {}
+  ) {
     state = Mutex(State(answers: answers))
+    self.endsWhenCancelled = endsWhenCancelled
+    self.meanwhile = meanwhile
   }
 
   var sent: [URLRequest] { state.withLock { $0.sent } }
@@ -28,6 +37,8 @@ final class ScriptedTransport: HTTPTransport {
       state.sent.append(request)
       return state.answers.isEmpty ? nil : state.answers.removeFirst()
     }
+    meanwhile()
+    if endsWhenCancelled { try Task.checkCancellation() }
     guard let answer else { throw URLError(.notConnectedToInternet) }
     return answer
   }
@@ -55,6 +66,16 @@ final class MemoryTokenStore: TokenStore {
 struct FreeLease: Lease {
   func take<Value: Sendable>(_: String, _ work: () async throws -> Value) async throws -> Value? {
     try await work()
+  }
+}
+
+/// A lease that comes free only after someone else has done something.
+struct LateLease: Lease {
+  let before: @Sendable () -> Void
+
+  func take<Value: Sendable>(_: String, _ work: () async throws -> Value) async throws -> Value? {
+    before()
+    return try await work()
   }
 }
 

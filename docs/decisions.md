@@ -18,13 +18,15 @@ A Home Screen is seen by whoever is near it. Freedom, Mood and Gumption show cou
 
 `PrivacyFilter` works from a list of what may show. The app never decodes titles, asks or Mood's wheel, and filters again before it saves.
 
+StandBy and Today View show the Home Screen sizes, also on a locked iPhone. iOS isn't told to offer the private goblins in StandBy, but anyone can place them there. "Just the goblin" in Edit Widget hides their counts everywhere.
+
 ## No motion, and no button
 
 iOS doesn't run looping motion in a widget, so the float from the dashboards is left out. Tapping a widget opens its goblin in the app.
 
 ## Yesterday's number is not today's
 
-Macro, Iron and Habit are about today. At midnight their widgets go back to a picture with "A fresh day" until a new answer comes.
+Macro, Iron and Habit are about today. At midnight their widgets go back to a picture with "A fresh day" until a new answer comes. The other five drop their numbers after a day without an answer.
 
 ## How often they look
 

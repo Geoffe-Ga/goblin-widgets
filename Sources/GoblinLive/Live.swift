@@ -36,10 +36,12 @@ public enum Live {
     )
   }
 
-  /// Forgets one goblin on this iPhone.
+  /// Forgets one goblin on this iPhone, then tells the sign-in service.
   public static func signOut(of goblin: Goblin) {
+    let old = try? store.tokens(for: goblin)
     try? store.save(nil, for: goblin)
     cache.remove(goblin)
+    if let old { Task { await signIn.revoke(old, for: goblin) } }
   }
 }
 
@@ -50,6 +52,8 @@ public struct NetworkTransport: HTTPTransport {
       let configuration = URLSessionConfiguration.ephemeral
       configuration.httpCookieStorage = nil
       configuration.urlCache = nil
+      // All of a request, not only its pauses, ends well before a FolderLease does.
+      configuration.timeoutIntervalForResource = 30
       return configuration
     }(),
     delegate: StayPut(),

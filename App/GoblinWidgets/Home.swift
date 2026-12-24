@@ -4,6 +4,7 @@ import GoblinCore
 import GoblinLive
 import Observation
 import SwiftUI
+import UIKit
 import WidgetKit
 
 /// Which goblins are connected, and what each one last said.
@@ -40,7 +41,14 @@ final class Home {
   }
 
   func refresh(_ goblin: Goblin) async {
-    guard Live.tokens.isSignedIn(goblin) else { return }
+    guard Live.tokens.isSignedIn(goblin) else {
+      // A widget may have found out first that the sign-in is over.
+      looks[goblin] = nil
+      return
+    }
+    // iOS may suspend the app at any time. This asks for the moment that a renewal needs.
+    let extra = UIApplication.shared.beginBackgroundTask()
+    defer { UIApplication.shared.endBackgroundTask(extra) }
     let look = await Live.reader.look(at: goblin, now: .now)
     looks[goblin] = look
     switch look.failure {

@@ -31,7 +31,7 @@ struct FaceTests {
     #expect(face.main == .init(value: "1,420", label: "calories"))
     #expect(face.bubbles.count == 3)
     #expect(face.line == "4 things logged today")
-    #expect(face.spoken == "Macro Goblin. 1,420 calories. 86 g protein. 150 g carbs. 52 g fat. 4 things logged today")
+    #expect(face.spoken() == "Macro Goblin. 1,420 calories. 86 g protein. 150 g carbs. 52 g fat. 4 things logged today")
     #expect(face.inline == "Macro: 1,420 calories")
   }
 
@@ -41,7 +41,21 @@ struct FaceTests {
     let macro = face(.macro, reading: sample(.macro), now: tomorrow)
     #expect(macro.main == nil)
     #expect(macro.line == "A fresh day")
-    #expect(face(.shoppin, reading: sample(.shoppin), now: tomorrow).main?.value == "6")
+    let almost = tomorrow.addingTimeInterval(-1)
+    #expect(face(.shoppin, reading: sample(.shoppin), now: almost).main?.value == "6")
+  }
+
+  @Test("A day without an answer takes the old numbers away", arguments: Goblin.allCases)
+  func oldNumbers(goblin: Goblin) {
+    let face = face(goblin, reading: sample(goblin), now: Fixture.noon.addingTimeInterval(24 * 3600))
+    #expect(face.main == nil && face.bubbles.isEmpty)
+    #expect(face.line == (goblin.isAboutToday ? "A fresh day" : "Back in a bit"))
+  }
+
+  @Test("While iOS hides private things, VoiceOver doesn't say them either", arguments: Goblin.allCases)
+  func hidden(goblin: Goblin) {
+    let spoken = face(goblin, reading: sample(goblin)).spoken(isHiding: true)
+    #expect((spoken == goblin.name) == goblin.isPrivate)
   }
 
   @Test("Signed out shows no numbers, even with a reading at hand", arguments: Goblin.allCases)
@@ -55,7 +69,7 @@ struct FaceTests {
   func pictureOnly(goblin: Goblin) {
     let face = face(goblin, reading: sample(goblin), showsNumbers: false)
     #expect(face.main == nil && face.bubbles.isEmpty)
-    #expect(face.spoken.allSatisfy { !$0.isNumber })
+    #expect(face.spoken().allSatisfy { !$0.isNumber })
     #expect(face.inline == goblin.name)
   }
 
@@ -80,16 +94,18 @@ struct FaceTests {
     }
   }
 
-  @Test("Midnight is a moment only for goblins about today")
+  @Test("A widget changes by itself at midnight if it is about today, else after a day")
   func moments() {
-    let end = Fixture.noon.addingTimeInterval(1800)
+    func moments(_ goblin: Goblin, _ reading: Reading?) -> [Date] {
+      GoblinReader.moments(for: goblin, reading: reading, now: Fixture.noon, calendar: Fixture.utc)
+    }
     let midnight = Fixture.utc.startOfDay(for: Fixture.noon.addingTimeInterval(24 * 3600))
-    #expect(
-      GoblinReader.moments(for: .macro, now: Fixture.noon, until: end, calendar: Fixture.utc) == [
-        Fixture.noon, midnight,
-      ]
-    )
-    #expect(GoblinReader.moments(for: .mood, now: Fixture.noon, until: end, calendar: Fixture.utc) == [Fixture.noon])
+    let nextNoon = Fixture.noon.addingTimeInterval(24 * 3600)
+    #expect(moments(.macro, sample(.macro)) == [Fixture.noon, midnight])
+    #expect(moments(.mood, sample(.mood)) == [Fixture.noon, nextNoon])
+    #expect(moments(.mood, nil) == [Fixture.noon])
+    let old = Reading(dashboard: .sample(.mood), fetchedAt: Fixture.noon.addingTimeInterval(-24 * 3600))
+    #expect(moments(.mood, old) == [Fixture.noon])
   }
 }
 
