@@ -139,12 +139,11 @@ Before creating/updating a PR:
    ./scripts/check-all.sh
    ```
    This runs (in order):
-   - Formatting checks (ruff format, black)
-   - Linting (ruff, pylint, mypy)
-   - Security checks (bandit, pip-audit)
-   - Tests with coverage
-   - Docstring coverage (pydocstyle / ruff D rules)
-   - Code quality metrics
+   - Formatting (swift-format)
+   - Linting and complexity (SwiftLint)
+   - Module boundaries (SwiftLint custom rules)
+   - Tests with coverage of GoblinCore
+   - Unused code, where Periphery is installed
 
 4. **Commit with Conventional Commits**
    ```bash

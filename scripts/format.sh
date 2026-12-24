@@ -7,14 +7,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
-FIX=false
 CHECK=false
 VERBOSE=false
 
 while [[ $# -gt 0 ]]; do
     case $1 in
         --fix)
-            FIX=true
+            CHECK=false
             shift
             ;;
         --check)
@@ -59,11 +58,11 @@ fi
 echo "=== Formatting (swift-format) ==="
 
 if $CHECK; then
-    swift-format lint --strict --recursive Sources Tests || \
+    swift-format lint --strict --recursive App Package.swift Sources Tests || \
         { echo "✗ Format check failed" >&2; exit 1; }
     echo "✓ Code formatting check passed"
 else
-    swift-format format --in-place --recursive Sources Tests || \
+    swift-format format --in-place --recursive App Package.swift Sources Tests || \
         { echo "✗ Formatting failed" >&2; exit 1; }
     echo "✓ Code formatted successfully"
 fi

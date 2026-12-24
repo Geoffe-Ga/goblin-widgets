@@ -1,212 +1,55 @@
-# Claude Code Project Context: goblin-widgets
+# Claude Code project context: goblin-widgets
 
-**Version**: 2.0 (Modular)
+One iPhone app that holds a Home Screen and Lock Screen widget for each of the eight Workshop goblins. Set up with Start Green Stay Green. Read [README.md](README.md) and [docs/decisions.md](docs/decisions.md) first.
 
----
+## This project's rules
 
-## Quick Navigation
+1. **Private stays private.** Freedom, Mood and Gumption show counts at most. Text from a server reaches a widget only through `PrivacyFilter`. Don't decode titles, asks or the mood wheel.
+2. **Read only.** The app asks for read scopes and calls only the `*_show_dashboard` tools.
+3. **The look is settled.** Drawings come from `art/art.js` and colors from `art/colors.json`. Never edit the asset catalog by hand: run `node scripts/export-art.mjs`.
+4. **Color never tells goblins apart alone.** Iron, Habit and Shoppin' share an orange, so the hat and the name always show.
+5. **Calm words.** Nothing is overdue, a blank day isn't a miss, and there are no conclusions about mood.
+6. **Made-up samples only,** and only in the gallery and the tests. A widget never shows sample numbers as the person's own.
 
-**Core Documentation** (in `.claude/docs/`):
-- 📋 **[Critical Principles](.claude/docs/principles.md)** - Non-negotiable rules (READ FIRST)
-- 🎯 **[Quality Standards](.claude/docs/quality-standards.md)** - Requirements and enforcement
-- 🔄 **[Development Workflow](.claude/docs/workflow.md)** - Stay Green process & mindset
-- 🧪 **[Testing Strategy](.claude/docs/testing.md)** - Test patterns and coverage
-- 🛠️ **[Tool Usage](.claude/docs/tools.md)** - Scripts, patterns, and code standards
-- 🚨 **[Troubleshooting](.claude/docs/troubleshooting.md)** - Common mistakes and fixes
+## Stay green
 
-**Additional Resources**:
-- [Appendix A: AI Subagent Guidelines](#appendix-a-ai-subagent-guidelines)
-- [Appendix B: Key Files](#appendix-b-key-files)
-- [Appendix C: External References](#appendix-c-external-references)
+More in [.claude/docs/](.claude/docs/): [principles](.claude/docs/principles.md), [quality](.claude/docs/quality-standards.md), [workflow](.claude/docs/workflow.md), [testing](.claude/docs/testing.md), [tools](.claude/docs/tools.md) and [troubleshooting](.claude/docs/troubleshooting.md).
 
----
-
-## 📋 Critical Principles (Quick Reference)
-
-**For detailed explanation, see [.claude/docs/principles.md](.claude/docs/principles.md)**
-
-1. **Use project scripts, not direct tools** - Invoke `./scripts/*`, never raw tools
-2. **Never duplicate content (DRY)** - Always reference the canonical source
-3. **No shortcuts - fix root causes** - Never bypass quality checks
-4. **Stay Green** - Never request review with failing checks (4-gate workflow)
-5. **Quality First** - Meet MAXIMUM QUALITY standards (90% coverage, ≤10 complexity, ≥80% mutation)
-6. **Operate from project root** - Use relative paths, never `cd`
-7. **Verify before commit** - All checks must pass (`./scripts/check-all.sh` → exit 0)
-
-**The 4 Gates**:
-1. Gate 1: `./scripts/check-all.sh` passes (exit 0)
-2. Gate 2: CI pipeline green (all jobs ✅)
-3. Gate 3: Mutation score ≥80%
-4. Gate 4: Code review LGTM
-
----
-
-## 🎯 Quality Standards (Quick Reference)
-
-**For complete standards, see [.claude/docs/quality-standards.md](.claude/docs/quality-standards.md)**
+1. **Gate 1:** `./scripts/check-all.sh` exits 0.
+2. **Gate 2:** CI is green, on Linux and on the Mac.
+3. **Gate 3:** each new rule in GoblinCore has a test that fails when the rule is broken.
+4. **Gate 4:** the Claude review says LGTM for the current head. Use the `address-feedback` skill.
 
 | Metric | Threshold | Tool |
-|--------|-----------|------|
-| **Code Coverage** | ≥90% | pytest-cov |
-| **Docstring Coverage** | ≥95% | pydocstyle / ruff D rules |
-| **Mutation Score** | ≥80% | mutmut |
-| **Cyclomatic Complexity** | ≤10 per function | radon |
-| **Pylint Score** | ≥9.0 | pylint |
+| --- | --- | --- |
+| GoblinCore line coverage | 90% | `swift test`, llvm-cov |
+| Cyclomatic complexity | 10 per function | SwiftLint |
+| Lint and format | No warnings | SwiftLint, swift-format |
+| Module boundaries | No violations | SwiftLint custom rules |
 
----
+Fix the cause. No lint suppressions, no skipped tests, no lowered thresholds, no retries. A flaky test is worse than no test.
 
-## 📖 Project Overview
+## Commands
 
-{{PROJECT_DESCRIPTION}}
-
-**Purpose**: {{PROJECT_PURPOSE}}
-
----
-
-## 🏗️ Architecture
-
-**Core Philosophy**:
-- **Maximum Quality**: No shortcuts, comprehensive tooling, strict enforcement
-- **Composable**: Modular components with clear interfaces
-- **Testable**: Every component designed for easy testing
-- **Maintainable**: Clear structure, excellent documentation
-- **Reproducible**: Consistent behavior across environments
-
-**Component Structure**:
-
-```
-goblin-widgets/
-{{ARCHITECTURE_TREE}}
-```
-
-**For workflow and architecture detail, see [.claude/docs/workflow.md](.claude/docs/workflow.md)**
-
----
-
-## 🔄 Development Workflow (Quick Start)
-
-**For the complete workflow, see [.claude/docs/workflow.md](.claude/docs/workflow.md)**
+Run them from the repository root.
 
 ```bash
-# 1. Create feature branch
-git checkout -b feature/my-feature
-
-# 2. Make changes and write tests (TDD)
-# 3. Run ALL quality checks
-./scripts/check-all.sh
-
-# 4. Fix any issues and run again
-./scripts/check-all.sh
-
-# 5. Commit (only when all checks pass)
-git add .
-git commit -m "feat(module): add my feature (#123)"
-
-# 6. Push and create PR
-git push origin feature/my-feature
-gh pr create --fill
-
-# 7. Wait for the 4 gates to pass, then merge
+./scripts/check-all.sh       # the gate, before each commit
+./scripts/format.sh --fix    # format the Swift code
+./scripts/lint.sh            # SwiftLint
+./scripts/test.sh --coverage # GoblinCore's tests
+./scripts/make-project.sh    # the Xcode project (Mac)
+./scripts/test-app.sh        # build, draw every widget, open the app (Mac)
 ```
 
----
+## Layout
 
-## 🛠️ Tool Usage (Quick Reference)
+```text
+Sources/GoblinCore   what a widget shows, the server calls, the sign-in rules (Foundation only)
+Sources/GoblinLook   drawings, lettering and layouts
+Sources/GoblinLive   Keychain, App Group and network
+App/                 the app, the widget extension and project.yml (XcodeGen)
+art/                 the shared drawing code and colors
+```
 
-**For complete patterns, see [.claude/docs/tools.md](.claude/docs/tools.md)**
-
-**Primary Commands**:
-- `./scripts/check-all.sh` - Run all quality checks (before every commit)
-- `./scripts/test.sh` - Run tests with coverage
-- `./scripts/lint.sh` - Linting and type checking
-- `./scripts/format.sh` - Auto-format code
-- `./scripts/security.sh` - Security scanning
-- `./scripts/mutation.sh` - Mutation testing (80% threshold)
-
----
-
-## 🚨 Common Mistakes (Quick Reference)
-
-**For detailed examples, see [.claude/docs/troubleshooting.md](.claude/docs/troubleshooting.md)**
-
-1. **Skipping local quality checks** (35%) - Always run `./scripts/check-all.sh` before committing
-2. **Lowering quality thresholds** (25%) - Write more tests, don't lower standards
-3. **Using direct tool invocation** (20%) - Use the `./scripts/*` wrappers
-4. **Commenting out failing tests** (15%) - Fix tests or mark with `@pytest.mark.skip(reason="Issue #N")`
-5. **Adding `# noqa` without justification** (5%) - Refactor code or provide issue reference
-
----
-
-## Appendix A: AI Subagent Guidelines
-
-When delegating work to subagents, provide:
-
-1. **Clear Task Description**
-   - What needs to be done
-   - Why it matters
-   - Success criteria
-
-2. **Relevant Context**
-   - Reference files and issues
-   - Architecture decisions
-   - Quality standards that apply
-
-3. **Dependencies**
-   - Other work that must complete first
-   - Blocked dependencies
-   - Integration points
-
-4. **Acceptance Criteria**
-   - All quality checks passing
-   - Specific thresholds met
-   - Testing requirements
-   - Documentation requirements
-
-5. **Execution Strategy**
-   - **ALWAYS prefer parallel approaches** when multiple independent tasks exist
-   - Launch multiple agents concurrently whenever possible
-   - Run integration and implementation tasks simultaneously
-   - Maximize throughput by executing non-dependent work in parallel
-   - Only execute sequentially when explicit dependencies exist
-
----
-
-## Appendix B: Key Files
-
-### Configuration Files
-- `pyproject.toml`: All tool configurations (ruff, mypy, pytest, black, isort, etc.)
-- `requirements.txt`: Runtime dependencies
-- `requirements-dev.txt`: Development dependencies
-- `.pre-commit-config.yaml`: Git hook configurations
-- `.github/workflows/`: CI/CD pipeline definitions
-
-### Documentation Files
-- `CLAUDE.md`: This file - Claude Code project context index
-- `.claude/docs/*.md`: Modular documentation (principles, quality, workflow, testing, tools, troubleshooting)
-- `README.md`: Project overview and quick start
-- `docs/`: Additional documentation
-
-### Scripts
-- `scripts/check-all.sh`: Run all quality checks
-- `scripts/fix-all.sh`: Automatically fix issues
-- `scripts/test.sh`: Run test suite
-- `scripts/lint.sh`: Run linters
-- `scripts/format.sh`: Format code
-- `scripts/security.sh`: Security scanning
-- `scripts/mutation.sh`: Run mutation tests
-
----
-
-## Appendix C: External References
-
-- [Pre-commit Documentation](https://pre-commit.com) - Git hooks framework
-- [Ruff Documentation](https://docs.astral.sh/ruff) - Python linter
-- [MyPy Documentation](https://www.mypy-lang.org) - Type checker
-- [Pytest Documentation](https://docs.pytest.org) - Test framework
-- [Conventional Commits](https://www.conventionalcommits.org) - Commit message standard
-- [Hypothesis Documentation](https://hypothesis.readthedocs.io) - Property-based testing
-
----
-
-**Framework Version**: 2.0 (Maximum Quality Engineering - Modular)
-**Generated By**: Start Green Stay Green
+Put logic in GoblinCore, where it can be tested without a Mac. Commits follow Conventional Commits.

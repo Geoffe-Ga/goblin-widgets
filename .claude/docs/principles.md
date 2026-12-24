@@ -15,9 +15,8 @@ Always invoke tools through `./scripts/*` instead of directly.
 | Task | ❌ NEVER | ✅ ALWAYS |
 |------|----------|-----------|
 | Format code | `black .` | `./scripts/format.sh` |
-| Run tests | `pytest` | `./scripts/test.sh` |
-| Type check | `mypy .` | `./scripts/lint.sh` (includes mypy) |
-| Lint code | `ruff check .` | `./scripts/lint.sh` |
+| Run tests | `swift test` | `./scripts/test.sh` |
+| Lint code | `swiftlint` | `./scripts/lint.sh` |
 | All checks | *(run each tool)* | `./scripts/check-all.sh` |
 
 See [Tool Usage](tools.md) for the complete list.
@@ -49,7 +48,7 @@ Never bypass quality checks or suppress errors without justification.
 - ❌ Deleting code to reduce complexity metrics
 
 **Required Approach**:
-- ✅ Fix the failing test or mark with `@pytest.mark.skip(reason="Issue #N")`
+- ✅ Fix the failing test and file an issue if the cause is bigger than this change
 - ✅ Refactor code to pass linting (or justify with issue: `# noqa  # Issue #N: reason`)
 - ✅ Write tests to reach 90% coverage
 - ✅ Always run pre-commit checks
@@ -104,8 +103,8 @@ Use relative paths from project root. Never `cd` into subdirectories.
 **Why**: Ensures commands work in any environment (local, CI, scripts).
 
 **Examples**:
-- ✅ `./scripts/test.sh tests/unit/test_module.py`
-- ❌ `cd tests/unit && pytest test_module.py`
+- ✅ `./scripts/test.sh --coverage`
+- ❌ `cd Sources/GoblinCore && swift test`
 
 **CI Note**: CI always runs from project root. Commands that use `cd` will break in CI.
 
