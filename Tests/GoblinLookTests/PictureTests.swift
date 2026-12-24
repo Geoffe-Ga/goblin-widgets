@@ -64,8 +64,7 @@ import WidgetKit
     }
 
     /// The colors at a grid of points, row by row.
-    private func pixels(of image: CGImage) throws -> [UInt32] {
-      let side = 64
+    private func pixels(of image: CGImage, side: Int = 64) throws -> [UInt32] {
       var pixels = [UInt32](repeating: 0, count: side * side)
       try pixels.withUnsafeMutableBytes { bytes in
         let context = try #require(
@@ -102,21 +101,21 @@ import WidgetKit
 
     @Test("A tinted Home Screen keeps the number readable", arguments: Goblin.allCases)
     func tinted(goblin: Goblin) throws {
-      func tinted(_ face: WidgetFace, name: String) throws -> [UInt32] {
+      // iOS swaps every color for its own there, and only opacity is left. So opacity is compared.
+      func opacity(_ face: WidgetFace, name: String) throws -> [UInt32] {
         let view = HomeFace(face: face, kind: .medium)
           .frame(width: 338, height: 158)
           .environment(\.colorScheme, .dark)
           .environment(\.widgetRenderingMode, .accented)
-          .background(Color(white: 0.25))
-        return try pixels(of: draw(view, name: name))
+        return try pixels(of: draw(view, name: name), side: 256).map { $0 >> 24 }
       }
       let face = sampleFace(goblin)
       var blank = face
       blank.main?.value = ""
-      // A number that melts into its bubble leaves the picture as it is without one.
-      let with = try tinted(face, name: "\(goblin.rawValue)-tinted")
-      let without = try tinted(blank, name: "\(goblin.rawValue)-tinted-blank")
-      #expect(zip(with, without).count { $0 != $1 } > 20)
+      // A number that melts into its bubble leaves the opacity as it is without one.
+      let with = try opacity(face, name: "\(goblin.rawValue)-tinted")
+      let without = try opacity(blank, name: "\(goblin.rawValue)-tinted-blank")
+      #expect(zip(with, without).count { $0 > $1 + 128 } > 60)
     }
 
     @Test("The Lock Screen shapes draw", arguments: Goblin.allCases)
