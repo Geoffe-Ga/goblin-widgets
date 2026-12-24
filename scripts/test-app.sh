@@ -22,23 +22,25 @@ import json, sys
 phones = [d for os, found in sorted(json.load(sys.stdin)["devices"].items()) if "iOS" in os
           for d in found if d["name"].startswith("iPhone")]
 print(phones[-1]["udid"])')"
-# The first start of a simulator takes minutes, so it happens beside the build.
-xcrun simctl boot "$device" 2>/dev/null || true
-
-build() {
-  xcodebuild "$@" -project App/GoblinWidgets.xcodeproj -scheme GoblinWidgets \
-    -destination "platform=iOS Simulator,id=$device" -derivedDataPath .build/DerivedData \
-    CODE_SIGNING_ALLOWED=NO
-}
+destination="platform=iOS Simulator,id=$device"
 
 echo "$(date +%T) Building"
-build build-for-testing -quiet
-echo "$(date +%T) Waiting for the simulator"
+xcodebuild build-for-testing -quiet -project App/GoblinWidgets.xcodeproj -scheme GoblinWidgets \
+  -destination "$destination" -derivedDataPath .build/DerivedData \
+  CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+
+# Not beside the build: a small CI Mac runs out of memory with both, and takes five times as long.
+echo "$(date +%T) Starting the simulator"
+xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" >/dev/null
+
+# From the products alone, so that Xcode doesn't open the project and its package again.
 echo "$(date +%T) Testing"
+products="$(find .build/DerivedData/Build/Products -maxdepth 1 -name "*.xctestrun" | head -n 1)"
 status=0
-TEST_RUNNER_SNAPSHOT_DIR="$pictures" build test-without-building "${only[@]}" \
-  -resultBundlePath "$result" -parallel-testing-enabled NO || status=$?
+TEST_RUNNER_SNAPSHOT_DIR="$pictures" xcodebuild test-without-building -xctestrun "$products" \
+  "${only[@]}" -destination "$destination" -resultBundlePath "$result" \
+  -parallel-testing-enabled NO || status=$?
 echo "$(date +%T) Done"
 
 if [[ -d "$result" ]]; then
