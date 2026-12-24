@@ -57,15 +57,24 @@ jobs:
           node scripts/export-art.mjs
           git diff --exit-code
 
-  # Builds the app and its widget extension, draws every widget with the real
-  # views, and opens the app in the iPhone simulator.
+  # Builds the app and its widget extension, then draws every widget with the
+  # real views, and beside that opens the app in the iPhone simulator. Two jobs,
+  # because one alone ran into its 15 minutes.
   widgets:
-    name: Build and draw the widgets
+    name: ${{ matrix.name }}
     needs: quality
     runs-on: xcode-27
     timeout-minutes: 15
     permissions:
       contents: read # check out the repository
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Draw the widgets
+            part: pictures
+          - name: Open the app
+            part: app
     env:
       # Pinned, not the image's moving default.
       DEVELOPER_DIR: /Applications/Xcode_27.2.app
@@ -78,14 +87,18 @@ jobs:
       - name: Make the Xcode project
         run: scripts/make-project.sh
 
-      - name: Build, draw every widget and open the app
-        run: scripts/test-app.sh
+      - name: Build and test
+        # Ends before the job does, so the pictures and the log are kept.
+        timeout-minutes: 13
+        env:
+          PART: ${{ matrix.part }}
+        run: scripts/test-app.sh "$PART"
 
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: widget-pictures
+          name: ${{ matrix.part }}
           path: out/pictures
           retention-days: 14
           if-no-files-found: warn
