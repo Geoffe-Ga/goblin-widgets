@@ -45,6 +45,44 @@ struct PrivacyTests {
     #expect(try !json(safe).contains("Sam"))
   }
 
+  @Test(
+    "Gumption counts asks by level, and by answer from a server that hasn't changed yet",
+    arguments: [
+      [("step1", "easy"), ("step2", "medium"), ("step3", "hard")],
+      [("yes", "said yes"), ("no", "said no"), ("partly", "partly")],
+    ]
+  )
+  func gumptionCounts(bubbles: [(glyph: String, label: String)]) throws {
+    let sent = bubbles.map { #"{"glyph": "\#($0.glyph)", "value": "2", "label": "\#($0.label)"}"# }
+    let dashboard = try DashboardClient.dashboard(
+      in: Data(Fixture.gumption(bubbles: sent.joined(separator: ",")).utf8),
+      for: .gumption
+    )
+    #expect(dashboard.bubbles.map(\.label) == bubbles.map(\.label))
+    #expect(dashboard.bubbles.map(\.glyph?.rawValue) == bubbles.map(\.glyph))
+  }
+
+  @Test(
+    "Gumption's streak keeps its words, also at one day and at none",
+    arguments: [("5", "days in a row"), ("1", "day in a row"), ("Day 1", "when you like")]
+  )
+  func gumptionStreak(value: String, label: String) throws {
+    let main = #"{"value": "\#(value)", "label": "\#(label)"}"#
+    let bubble = #"{"glyph": "step1", "value": "2", "label": "easy"}"#
+    let dashboard = try DashboardClient.dashboard(
+      in: Data(Fixture.gumption(main: main, bubbles: bubble).utf8),
+      for: .gumption
+    )
+    #expect(dashboard.main == .init(value: value, label: label))
+    #expect(dashboard.bubbles.count == 1)
+  }
+
+  @Test("Gumption's fixed words show only as a pair", arguments: [("Day 1", "ask Sam out"), ("Sam", "when you like")])
+  func gumptionWords(value: String, label: String) {
+    let raw = Dashboard(goblin: .gumption, main: .init(value: value, label: label), line: "")
+    #expect(PrivacyFilter.apply(to: raw).main == nil)
+  }
+
   @Test("Words in the place of a private count are dropped", arguments: ["", "Sam", "12345", "1 more", "٣"])
   func wordsAsCount(value: String) {
     let raw = Dashboard(goblin: .freedom, main: .init(value: value, label: "waiting"), line: "")

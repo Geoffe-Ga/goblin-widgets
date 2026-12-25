@@ -9,6 +9,8 @@ public enum PrivacyFilter {
   struct Rule {
     /// The only labels a number may carry.
     let mainLabels: Set<String>
+    /// What the main bubble may say when there is no number, word for word.
+    var mainWords: [Dashboard.Main] = []
     let bubbleLabels: Set<String>
     /// Fixed words in place of the server's line.
     let line: String
@@ -27,8 +29,10 @@ public enum PrivacyFilter {
       )
     case .gumption:
       Rule(
-        mainLabels: ["day streak", "days in a row", "days", "day", "asks tried"],
-        bubbleLabels: ["said yes", "said no", "partly"],
+        mainLabels: ["days in a row", "day in a row"],
+        mainWords: [.init(value: "Day 1", label: "when you like")],
+        // The second three are from before the dashboard counted asks by level.
+        bubbleLabels: ["easy", "medium", "hard", "said yes", "said no", "partly"],
         line: "One small ask is plenty",
         emptyLine: "Whenever you’re ready"
       )
@@ -58,6 +62,7 @@ public enum PrivacyFilter {
     }
     safe.line = dashboard.empty ? rule.emptyLine : rule.line
     safe.main = dashboard.main.flatMap { main in
+      if rule.mainWords.contains(main) { return main }
       guard isCount(main.value) else { return nil }
       return .init(value: main.value, label: rule.mainLabels.contains(main.label) ? main.label : "")
     }

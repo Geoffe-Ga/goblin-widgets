@@ -56,9 +56,9 @@ extension Goblin {
     case .mood: []
     case .gumption:
       [
-        .init(glyph: .yes, value: "3", label: "said yes"),
-        .init(glyph: .no, value: "4", label: "said no"),
-        .init(glyph: .partly, value: "1", label: "partly"),
+        .init(glyph: .step1, value: "4", label: "easy"),
+        .init(glyph: .step2, value: "3", label: "medium"),
+        .init(glyph: .step3, value: "1", label: "hard"),
       ]
     case .freedom:
       [
