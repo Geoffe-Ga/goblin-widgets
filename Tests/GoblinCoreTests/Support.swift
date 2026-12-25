@@ -122,6 +122,13 @@ enum Fixture {
     "list":{"open":[{"title":"The bus left without me"}],"open_total":3,"done":[],"done_total":0}}}}
     """
 
+  static func gumption(main: String = #"{"value":"5","label":"days in a row"}"#, bubbles: String) -> String {
+    """
+    {"jsonrpc":"2.0","id":1,"result":{"structuredContent":{"version":1,"goblin":"gumption","empty":false,
+    "main":\(main),"line":"8 asks tried","bubbles":[\(bubbles)]}}}
+    """
+  }
+
   static let macro = """
     {"jsonrpc":"2.0","id":1,"result":{"structuredContent":{"version":1,"goblin":"macro","empty":false,
     "main":{"value":"1,420","label":"calories"},"line":"4 things logged today",

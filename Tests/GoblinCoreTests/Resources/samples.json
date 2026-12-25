@@ -202,19 +202,19 @@
     "line": "8 asks tried so far",
     "bubbles": [
       {
-        "glyph": "yes",
-        "value": "3",
-        "label": "said yes"
-      },
-      {
-        "glyph": "no",
+        "glyph": "step1",
         "value": "4",
-        "label": "said no"
+        "label": "easy"
       },
       {
-        "glyph": "partly",
+        "glyph": "step2",
+        "value": "3",
+        "label": "medium"
+      },
+      {
+        "glyph": "step3",
         "value": "1",
-        "label": "partly"
+        "label": "hard"
       }
     ],
     "action": {

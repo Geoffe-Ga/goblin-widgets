@@ -3,7 +3,7 @@ import Foundation
 /// The small pictures the shared look has for the little bubbles.
 public enum Glyph: String, CaseIterable, Codable, Sendable {
   case anchor, avocado, bag, barbell, bird, book, bread, calm, dumbbell, egg, flag, half
-  case hopeful, kettle, mail, mat, no, partly, shoe, spark, think, tired, wait, yes
+  case hopeful, kettle, mail, mat, no, partly, shoe, spark, step1, step2, step3, think, tired, wait, yes
 }
 
 /// What a goblin's read-only dashboard tool returns, less everything a widget has no use for.
